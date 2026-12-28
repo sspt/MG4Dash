@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">Aucun fichier mg4dash_abrp.txt à la racine d\'une clé USB</string>
     <string name="abrp_test_rate_personal">Limite de débit ABRP atteinte (HTTP 429) — réessayez dans un instant</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt ne contient aucun jeton valide</string>
+    <string name="wc_car_3d">Voiture 3D</string>
+    <string name="car_3d_drag">Glisser de côté pour tourner</string>
+    <string name="car_3d_rotate">Tourner la voiture 3D</string>
+    <string name="car_3d_hd">Rendu studio</string>
+    <string name="car_3d_hd_desc">MG4 Electric détaillée dans la couleur choisie, avec les jantes du modèle de studio.</string>
 </resources>

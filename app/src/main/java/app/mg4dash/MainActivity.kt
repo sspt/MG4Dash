@@ -1834,15 +1834,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private val edgeSwipe by lazy { app.mg4dash.ui.EdgeSwipe(this) }
 
     /**
-     * Pinch on the home screen: edit mode of the cards (#97), except where the pinch zooms: the map,
-     * and an app or a web page, wherever they are.
+     * Pinch on the home screen opens card editing (#97). Leave multi-touch to interactive cards.
      */
     private val pinchToEdit by lazy {
         app.mg4dash.ui.PinchToEdit(this, excluded = { x, y ->
             frames.values.any { f ->
-                val zooms = f.shown == Card.MAP || f.shown == Card.WEB
+                val handlesMultiTouch = f.shown == Card.MAP || f.shown == Card.WEB || f.shown == Card.CAR_3D
                 val at = IntArray(2).also { f.box.getLocationInWindow(it) }
-                zooms && x >= at[0] && x < at[0] + f.box.width && y >= at[1] && y < at[1] + f.box.height
+                handlesMultiTouch && x >= at[0] && x < at[0] + f.box.width && y >= at[1] && y < at[1] + f.box.height
             }
         }) { editCards() }
     }

@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">Nessun file mg4dash_abrp.txt nella radice di una chiavetta USB</string>
     <string name="abrp_test_rate_personal">Limite di frequenza ABRP raggiunto (HTTP 429) — riprova tra poco</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt non contiene alcun token valido</string>
+    <string name="wc_car_3d">Auto 3D</string>
+    <string name="car_3d_drag">Scorri di lato per ruotare</string>
+    <string name="car_3d_rotate">Ruota l’auto 3D</string>
+    <string name="car_3d_hd">Vista da studio</string>
+    <string name="car_3d_hd_desc">MG4 Electric dettagliata nel colore scelto, con cerchi da studio.</string>
 </resources>

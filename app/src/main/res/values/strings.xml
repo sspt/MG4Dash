@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">No mg4dash_abrp.txt file at the root of a USB stick</string>
     <string name="abrp_test_rate_personal">ABRP rate limit reached (HTTP 429) — try again shortly</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt contains no valid token</string>
+    <string name="wc_car_3d">3D Car</string>
+    <string name="car_3d_drag">Drag sideways to rotate</string>
+    <string name="car_3d_rotate">Rotate the 3D car</string>
+    <string name="car_3d_hd">Studio render</string>
+    <string name="car_3d_hd_desc">Detailed MG4 Electric in your selected colour, with studio wheels.</string>
 </resources>

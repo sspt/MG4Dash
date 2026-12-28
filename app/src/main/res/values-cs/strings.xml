@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">V kořeni USB disku není soubor mg4dash_abrp.txt</string>
     <string name="abrp_test_rate_personal">Dosažen limit požadavků ABRP (HTTP 429) — zkuste to za chvíli znovu</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt neobsahuje platný token</string>
+    <string name="wc_car_3d">3D vůz</string>
+    <string name="car_3d_drag">Otočte tažením do strany</string>
+    <string name="car_3d_rotate">Otočit 3D vůz</string>
+    <string name="car_3d_hd">Studiové zobrazení</string>
+    <string name="car_3d_hd_desc">Detailní MG4 Electric ve zvolené barvě s koly studiového modelu.</string>
 </resources>

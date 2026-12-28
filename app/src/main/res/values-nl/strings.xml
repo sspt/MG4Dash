@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">Geen bestand mg4dash_abrp.txt in de hoofdmap van een USB-stick</string>
     <string name="abrp_test_rate_personal">ABRP-limiet bereikt (HTTP 429) — probeer het zo opnieuw</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt bevat geen geldig token</string>
+    <string name="wc_car_3d">Auto in 3D</string>
+    <string name="car_3d_drag">Sleep opzij om te draaien</string>
+    <string name="car_3d_rotate">Draai de 3D-auto</string>
+    <string name="car_3d_hd">Studioweergave</string>
+    <string name="car_3d_hd_desc">Gedetailleerde MG4 Electric in de gekozen kleur, met studiovelgen.</string>
 </resources>

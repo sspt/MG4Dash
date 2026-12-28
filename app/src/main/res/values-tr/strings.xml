@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">USB belleğin kökünde mg4dash_abrp.txt dosyası yok</string>
     <string name="abrp_test_rate_personal">ABRP hız sınırına ulaşıldı (HTTP 429) — biraz sonra tekrar deneyin</string>
     <string name="abrp_import_invalid">mg4dash_abrp.txt geçerli bir belirteç içermiyor</string>
+    <string name="wc_car_3d">3B Araç</string>
+    <string name="car_3d_drag">Döndürmek için yana sürükle</string>
+    <string name="car_3d_rotate">3B aracı döndür</string>
+    <string name="car_3d_hd">Stüdyo görünümü</string>
+    <string name="car_3d_hd_desc">Seçilen renkte, stüdyo jantlarıyla ayrıntılı MG4 Electric.</string>
 </resources>

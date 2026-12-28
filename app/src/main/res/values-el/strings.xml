@@ -2141,4 +2141,9 @@
     <string name="abrp_import_none">Δεν βρέθηκε αρχείο mg4dash_abrp.txt στη ρίζα USB stick</string>
     <string name="abrp_test_rate_personal">Συμπληρώθηκε το όριο κλήσεων ABRP (HTTP 429) — δοκιμάστε ξανά σε λίγο</string>
     <string name="abrp_import_invalid">Το mg4dash_abrp.txt δεν περιέχει έγκυρο token</string>
+    <string name="wc_car_3d">Αυτοκίνητο 3D</string>
+    <string name="car_3d_drag">Σύρετε στο πλάι για περιστροφή</string>
+    <string name="car_3d_rotate">Περιστροφή αυτοκινήτου 3D</string>
+    <string name="car_3d_hd">Προβολή στούντιο</string>
+    <string name="car_3d_hd_desc">Λεπτομερές MG4 Electric στο επιλεγμένο χρώμα, με ζάντες στούντιο.</string>
 </resources>

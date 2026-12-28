@@ -70,6 +70,7 @@ object HomeSlots {
         AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true),
         /** The driver's car, its pressures, battery, padlock and windows, and the plug film (#171): placed by the driver. */
         CAR("car", R.string.wc_car, R.drawable.ic_car, manual = true),
+        CAR_3D("car_3d", R.string.wc_car_3d, R.drawable.ic_car, big = true, manual = true),
         ENERGY_FLOW("energy_flow", R.string.wc_energy_flow, R.drawable.ic_bolt, big = true, manual = true),
         /** Empty frameless placeholder that can be placed in multiple slots and swiped like any card (#267). */
         EMPTY("empty", R.string.wc_empty, R.drawable.ic_empty, big = true, manual = true, repeatable = true);

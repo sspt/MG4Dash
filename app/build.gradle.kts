@@ -61,6 +61,13 @@ android {
         localeFilters += listOf("en", "cs", "de", "es", "fr", "it", "nl", "tr", "el")
     }
 
+    // The optional CC BY-NC-SA studio renders are a separately distributed asset pack.
+    providers.gradleProperty("mg4HdAssets").orNull?.let { directory ->
+        val pack = rootProject.file(directory)
+        require(pack.resolve("mg4_hd/ATTRIBUTION.txt").isFile) { "mg4HdAssets must point to an MG4 studio render pack" }
+        sourceSets.getByName("main").assets.directories.add(pack.absolutePath)
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true

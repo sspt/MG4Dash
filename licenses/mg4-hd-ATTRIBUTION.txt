@@ -1,0 +1,10 @@
+MG4 Electric studio turntable for MG4Dash
+
+Original: "2025 MG MG4 (GLB)(mgmotor.com.mx)" by MattDoesBlender
+https://sketchfab.com/3d-models/2025-mg-mg4-glbmgmotorcommx-ee2e3b0e1a7b481cb2c08e6fc6d2ed9e
+
+MG4Dash changes: rendered the supplied m_mg4.glb as a 120-frame turntable using
+Blender with studio lighting, orbit framing and adjusted material settings.
+
+The optional model-derived WebP images are distributed under CC BY-NC-SA 4.0.
+https://creativecommons.org/licenses/by-nc-sa/4.0/

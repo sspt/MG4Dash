@@ -33,6 +33,7 @@ object HomeCards {
         Card.MEMO to ::MemoCard,
         Card.AA to ::ProjectionTileCard,
         Card.CAR to ::CarCard,
+        Card.CAR_3D to ::CarOrbitCard,
         Card.ENERGY_FLOW to ::EnergyFlowCard,
     )
 
