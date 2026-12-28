@@ -20,18 +20,34 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
+/** Camera offset in degrees relative to the default studio angle. */
+internal data class OrbitPose(val heading: Float, val tilt: Float = 0f) {
+    companion object {
+        const val MAX_TILT = 25f
+        fun from(heading: Float, tilt: Float) = OrbitPose(
+            (heading % 360f + 360f) % 360f, tilt.coerceIn(-MAX_TILT, MAX_TILT))
+    }
+}
+
 /** Draws the mesh on demand in a regular View so it clips and layers like the other home cards. */
 internal class CarOrbitView(context: Context) : View(context) {
-    private data class DrawFace(val index: Int, var depth: Float = 0f, var facing: Float = 0f)
+    private data class DrawFace(val index: Int, val centre: Point, val facingOffset: Float, var depth: Float = 0f, var facing: Float = 0f)
     private class Projection(val mesh: CarOrbitMesh.Mesh) {
         val x = FloatArray(mesh.points.size)
         val y = FloatArray(mesh.points.size)
-        val depth = FloatArray(mesh.points.size)
-        val faces = mesh.faces.indices.map(::DrawFace)
+        val faces = mesh.faces.mapIndexed { index, face ->
+            // Mean camera depth is linear in position; compute face centres and fixed
+            // back-face offsets once instead of traversing faces on every draw.
+            var x = 0f; var y = 0f; var z = 0f
+            for (i in face.points) { val p = mesh.points[i]; x += p.x; y += p.y - .71f; z += p.z }
+            val count = face.points.size
+            val first = mesh.points[face.points[0]]
+            DrawFace(index, Point(x / count, y / count, z / count),
+                face.normal.dot(Point(first.x, first.y - .71f, first.z)) * .1f)
+        }
         val visible = ArrayList<DrawFace>(mesh.faces.size)
     }
 
@@ -52,6 +68,16 @@ internal class CarOrbitView(context: Context) : View(context) {
     private val imageBounds = RectF()
     internal var lampProjection: HdCarLamps? = null
     internal var detailedFrameIndex = 0
+    internal var detailedTilt = 0
+    internal var studioActive = false
+        set(value) {
+            if (field == value) return
+            field = value
+            awaitingDetailedFrame = value
+            invalidate()
+        }
+    internal var studioTilts = false
+    private var awaitingDetailedFrame = false
     private var signalSince = 0L
     internal var lamps = HdCarLamps.State()
         set(value) {
@@ -66,24 +92,19 @@ internal class CarOrbitView(context: Context) : View(context) {
             awaitingDetailedFrame = false
             invalidate()
         }
-    internal var awaitingDetailedFrame = false
-        set(value) {
-            field = value
-            invalidate()
-        }
     private var paint = CarPaint.OFFICIAL[4]
     private var blackRoof = false
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
-    private var downAngle = 0f
+    private var downPose = OrbitPose(52f)
     private var twoFingerSwipe = false
-    private var axisX = 0f
-    private var axisY = 0f
+    private var dragging = false
     private var tap = false
-    private val rotation = MutableStateFlow(52f)
-    val headings = rotation.asStateFlow()
-    internal val heading: Float get() = rotation.value
+    private val rotation = MutableStateFlow(OrbitPose(52f))
+    val poses = rotation.asStateFlow()
+    internal val heading: Float get() = rotation.value.heading
+    internal val tilt: Float get() = rotation.value.tilt
 
     init {
         isClickable = true
@@ -104,9 +125,14 @@ internal class CarOrbitView(context: Context) : View(context) {
         invalidate()
     }
 
-    private fun rotateTo(angle: Float) {
-        rotation.value = (angle % 360f + 360f) % 360f
-        invalidate()
+    private fun rotateTo(angle: Float, tilt: Float = this.tilt) {
+        val next = OrbitPose.from(angle, tilt)
+        val old = rotation.value
+        if (next == old) return
+        rotation.value = next
+        // The studio frame callback redraws only when a new image arrives.
+        // The procedural mesh must follow every gesture, including legacy packs' tilt fallback.
+        if (!studioActive || !studioTilts && (next.tilt != 0f || old.tilt != 0f || detailedFrame == null)) postInvalidateOnAnimation()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -123,24 +149,22 @@ internal class CarOrbitView(context: Context) : View(context) {
                 if (twoFingerSwipe) {
                     downX = (event.getX(0) + event.getX(1)) / 2f
                     downY = (event.getY(0) + event.getY(1)) / 2f
-                    downAngle = heading
-                    axisX = 0f
-                    axisY = 0f
+                    downPose = rotation.value
+                    dragging = false
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
             }
             MotionEvent.ACTION_MOVE -> if (twoFingerSwipe) {
                 val dx = (event.getX(0) + event.getX(1)) / 2f - downX
                 val dy = (event.getY(0) + event.getY(1)) / 2f - downY
-                if (axisX == 0f && axisY == 0f) {
-                    val distance = hypot(dx, dy)
-                    if (distance <= touchSlop) return true
-                    val direction = if (abs(dx) >= abs(dy)) dx else dy
-                    val signedDistance = if (direction < 0f) -distance else distance
-                    axisX = dx / signedDistance
-                    axisY = dy / signedDistance
-                }
-                rotateTo(downAngle + (dx * axisX + dy * axisY) * 360f / width.coerceAtLeast(1))
+                if (!dragging && dx * dx + dy * dy <= touchSlop * touchSlop) return true
+                dragging = true
+                rotateTo(downPose.heading + dx * 360f / width.coerceAtLeast(1),
+                    downPose.tilt + dy * 50f / height.coerceAtLeast(1))
+                // Rebase each move so reversing at a tilt limit responds immediately.
+                downPose = rotation.value
+                downX += dx
+                downY += dy
             } else if (abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop) {
                 tap = false
             }
@@ -163,37 +187,43 @@ internal class CarOrbitView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        detailedFrame?.let { frame ->
-            drawDetailed(canvas, frame)
-            return
+        if (studioActive && (studioTilts || tilt == 0f)) {
+            detailedFrame?.let { frame ->
+                drawDetailed(canvas, frame)
+                return
+            }
+            if (awaitingDetailedFrame) return
         }
-        if (awaitingDetailedFrame) return
-        val scale = min(width / 5.2f, height / 2.65f)
-        if (scale <= 0f) return
         val yaw = Math.toRadians(heading.toDouble()).toFloat()
         val sinYaw = sin(yaw)
         val cosYaw = cos(yaw)
+        val elevation = BASE_ELEVATION + Math.toRadians(tilt.toDouble()).toFloat()
+        val sinElevation = sin(elevation)
+        val cosElevation = cos(elevation)
+        // A steeper view exposes more of the car length. Fit the full body in the card.
+        val verticalExtent = maxOf(2.65f, 4.6f * abs(sinElevation) + 1.5f * cosElevation)
+        val scale = min(width / 5.2f, height / verticalExtent)
+        if (scale <= 0f) return
         val centreX = width * .5f
         val centreY = height * .46f
-        val eye = Point(cosYaw * COS_ELEVATION, SIN_ELEVATION, sinYaw * COS_ELEVATION)
+        val eye = Point(cosYaw * cosElevation, sinElevation, sinYaw * cosElevation)
         val project = projection ?: Projection(CarOrbitMesh.build(style)).also { projection = it }
         val mesh = project.mesh
         val x = project.x
         val y = project.y
-        val depth = project.depth
         val visible = project.visible
         canvas.save()
-        canvas.translate(centreX, centreY + COS_ELEVATION * .71f * scale)
+        canvas.translate(centreX, centreY + cosElevation * .71f * scale)
         canvas.scale(scale * (1.05f + 1.04f * abs(sinYaw)), scale * (.38f + .29f * abs(cosYaw)))
         canvas.drawCircle(0f, 0f, 1f, shadow)
         canvas.restore()
         for (at in TYRE_CONTACTS) {
             val distance = cosYaw * at.x + sinYaw * at.z
-            val perspective = 10f / (10f - distance * COS_ELEVATION + .71f * SIN_ELEVATION)
+            val perspective = 10f / (10f - distance * cosElevation + .71f * sinElevation)
             canvas.save()
             canvas.translate(
                 centreX + (sinYaw * at.x - cosYaw * at.z) * perspective * scale,
-                centreY + (distance * SIN_ELEVATION + COS_ELEVATION * .71f) * perspective * scale,
+                centreY + (distance * sinElevation + cosElevation * .71f) * perspective * scale,
             )
             canvas.scale(scale * .41f, scale * .15f)
             canvas.drawCircle(0f, 0f, 1f, shadow)
@@ -204,23 +234,18 @@ internal class CarOrbitView(context: Context) : View(context) {
             val horizontal = sinYaw * p.x - cosYaw * p.z
             val away = cosYaw * p.x + sinYaw * p.z
             val vertical = p.y - .71f
-            val z = away * COS_ELEVATION + vertical * SIN_ELEVATION
+            val z = away * cosElevation + vertical * sinElevation
             val perspective = 10f / (10f - z)
             x[index] = centreX + horizontal * perspective * scale
-            y[index] = centreY + (away * SIN_ELEVATION - vertical * COS_ELEVATION) * perspective * scale
-            depth[index] = z
+            y[index] = centreY + (away * sinElevation - vertical * cosElevation) * perspective * scale
         }
         visible.clear()
         for (face in project.faces) {
             val geometry = mesh.faces[face.index]
             // A perspective camera sees a slightly different normal from each face's location.
-            val p = mesh.points[geometry.points[0]]
-            val n = geometry.normal
-            face.facing = n.dot(eye) - (n.x * p.x + n.y * (p.y - .71f) + n.z * p.z) * .1f
+            face.facing = geometry.normal.dot(eye) - face.facingOffset
             if (face.facing <= .001f) continue
-            var totalDepth = 0f
-            for (point in geometry.points) totalDepth += depth[point]
-            face.depth = totalDepth / geometry.points.size + geometry.depthBias
+            face.depth = face.centre.dot(eye) + geometry.depthBias
             visible.add(face)
         }
         visible.sortWith(backToFront)
@@ -248,9 +273,9 @@ internal class CarOrbitView(context: Context) : View(context) {
         val left = (width - w) * .5f
         val top = (height - h) * .5f
         imageBounds.set(left, top, left + w, top + h)
-        val broadside = abs(sin(Math.toRadians(heading.toDouble()))).toFloat()
+        val broadside = abs(sin(detailedFrameIndex * 2.0 * Math.PI / HdCarTurntable.FRAME_COUNT)).toFloat()
         canvas.save()
-        canvas.translate(width * .5f, top + h * .81f)
+        canvas.translate(width * .5f, top + h * (.81f + detailedTilt * .002f))
         canvas.scale(w * (.16f + .22f * broadside), h * .115f)
         canvas.drawCircle(0f, 0f, 1f, shadow)
         canvas.restore()
@@ -305,8 +330,7 @@ internal class CarOrbitView(context: Context) : View(context) {
     }
 
     private companion object {
-        const val SIN_ELEVATION = .39f
-        const val COS_ELEVATION = .921f
+        const val BASE_ELEVATION = .4006f
         val LIGHT = Point(.45f, .84f, .35f).unit()
         val FILL = Point(-.35f, .5f, -.8f).unit()
         val TYRE_CONTACTS = listOf(Point(1.3525f, 0f, .775f), Point(-1.3525f, 0f, .775f),

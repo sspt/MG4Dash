@@ -70,8 +70,8 @@ internal class HdCarLamps private constructor(private val frames: Array<FloatArr
     }
 
     companion object {
-        fun load(assets: AssetManager): HdCarLamps? = runCatching {
-            val json = assets.open("mg4_hd/lamps.json").bufferedReader().use { JSONArray(it.readText()) }
+        fun load(assets: AssetManager, tilt: Int = 0): HdCarLamps? = runCatching {
+            val json = assets.open("${HdCarTurntable.directory(tilt)}/lamps.json").bufferedReader().use { JSONArray(it.readText()) }
             require(json.length() == HdCarTurntable.FRAME_COUNT)
             HdCarLamps(Array(json.length()) { i ->
                 val frame = json.getJSONArray(i)

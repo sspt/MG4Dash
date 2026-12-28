@@ -15,6 +15,7 @@ import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.CarOrbitView
 import app.mg4dash.showroom.CarPaint
 import app.mg4dash.showroom.HdCarTurntable
+import app.mg4dash.showroom.OrbitPose
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.HomeSlots
 import app.mg4dash.ui.SwipeBox
@@ -48,12 +49,29 @@ class CarOrbitTest {
         val before = car.heading
         drag(slot, 250f, 180f, 72f, 96f, twoFingers = true)
         val after = car.heading
-        assertEquals(before + 120f * 360f / car.width, after, .01f)
+        assertEquals(before + 72f * 360f / car.width, after, .01f)
+        assertEquals(96f * 50f / car.height, car.tilt, .01f)
         assertEquals(emptyList<Int>(), swipes)
         drag(slot, 250f, 180f, 120f, 0f)
         drag(slot, 250f, 180f, 0f, -96f)
         assertEquals(after, car.heading, .01f)
         assertEquals(listOf(-1, 1), swipes)
+        assertEquals(96f * 50f / car.height, car.tilt, .01f)
+        drag(slot, 250f, 180f, 0f, car.height.toFloat(), twoFingers = true)
+        assertEquals(25f, car.tilt, .01f)
+        assertEquals(after, car.heading, .01f)
+        drag(slot, 250f, 180f, 0f, -2f * car.height, twoFingers = true)
+        assertEquals(-25f, car.tilt, .01f)
+        assertEquals(after, car.heading, .01f)
+    }
+
+    @Test fun headingWrapsAndTiltClamps() {
+        assertEquals(0f, OrbitPose.from(360f, 50f).heading, .01f)
+        assertEquals(359f, OrbitPose.from(-1f, -50f).heading, .01f)
+        assertEquals(25f, OrbitPose.from(360f, 50f).tilt, .01f)
+        assertEquals(-25f, OrbitPose.from(-1f, -50f).tilt, .01f)
+        assertEquals(0, HdCarTurntable.indexOf(359.9f))
+        assertEquals(119, HdCarTurntable.indexOf(-3f))
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -76,6 +94,9 @@ class CarOrbitTest {
             layout(frame, 594, 410)
             val car = widget.descendants.filterIsInstance<CarOrbitView>().single()
             val front = capture(frame)
+            drag(car, car.width / 2f, car.height / 2f, 0f, car.height / 4f, twoFingers = true)
+            assertFalse(front.sameAs(capture(frame)))
+            drag(car, car.width / 2f, car.height / 2f, 0f, -car.height / 4f, twoFingers = true)
             repeat(4) { car.performClick() }
             val standardRear = capture(frame)
             assertFalse(front.sameAs(standardRear))

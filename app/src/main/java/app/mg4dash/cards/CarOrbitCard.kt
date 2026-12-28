@@ -29,6 +29,7 @@ internal class CarOrbitCard(context: Context) : LinearLayout(context), HomeCard 
     private val car = CarOrbitView(context)
     private val options = CardPrefs(context, card)
     private val studio = HdCarTurntable.find(context.assets)
+    private val lampProjections = mutableMapOf<Int, HdCarLamps?>()
     private val live = CardScope()
     private var onScreen = false
 
@@ -36,7 +37,11 @@ internal class CarOrbitCard(context: Context) : LinearLayout(context), HomeCard 
         orientation = VERTICAL
         CardKit.pad(this)
         addView(car, LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        if (studio != null) car.lampProjection = HdCarLamps.load(context.assets)
+        if (studio != null) {
+            car.studioTilts = studio.supportsTilt
+            car.lampProjection = HdCarLamps.load(context.assets)
+            lampProjections[0] = car.lampProjection
+        }
     }
 
     override fun shown(on: Boolean) {
@@ -60,15 +65,18 @@ internal class CarOrbitCard(context: Context) : LinearLayout(context), HomeCard 
     private fun updateMode() {
         val turntable = studio ?: return
         val detailed = onScreen && options.bool(HD, true)
-        if (detailed && !live.running) car.awaitingDetailedFrame = true
+        car.studioActive = detailed
         live.set(detailed) {
             launch {
-                turntable.collect(car.headings, studioPaint) { index, bitmap ->
+                turntable.collect(car.poses, studioPaint) { index, tilt, bitmap ->
+                    if (!lampProjections.containsKey(tilt)) lampProjections[tilt] = withContext(Dispatchers.IO) { HdCarLamps.load(context.assets, tilt) }
                     car.detailedFrameIndex = index
+                    car.detailedTilt = tilt
+                    car.lampProjection = lampProjections[tilt]
                     car.detailedFrame = bitmap
                 }
             }
-            if (!BuildConfig.MOCK && car.lampProjection != null) launch {
+            if (!BuildConfig.MOCK && lampProjections[0] != null) launch {
                 while (isActive) {
                     val previous = car.lamps
                     car.lamps = withContext(Dispatchers.IO) { HdCarLamps.read(previous) }
